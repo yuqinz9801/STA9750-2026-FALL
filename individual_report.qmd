@@ -1,0 +1,1310 @@
+---
+title: "Weather and Reported Robberies Across NYC Police Precincts"
+subtitle: "STA 9750 | Final Individual Technical Report | NYC 2025"
+author: "Yuqin Zheng"
+date: "2026-12-17"
+
+title-block-banner: "#18354F"
+title-block-banner-color: "#FFFFFF"
+
+format:
+  html:
+    theme: cosmo
+    css: individual-report.css
+    toc: true
+    toc-location: right
+    number-sections: true
+    code-fold: true
+    code-summary: "Show R code"
+    code-copy: true
+    linkcolor: "#56788E"
+    code-block-bg: "#F4F7FA"
+    df-print: paged
+    fig-width: 9
+    fig-height: 5
+
+execute:
+  warning: false
+  message: false
+
+editor: source
+---
+
+![](images/nyc_skyline.jpg){width="100%" fig-align="center" fig-alt="New York City skyline at night" .report-photo}
+
+# Research Question and Motivation
+
+Our team's overarching question (OQ) examines how weather conditions are associated with reported crime in New York City. My individual report focuses on the following specific question (SQ):
+
+::: {.research-question}
+
+**Research Question**
+
+How does the relationship between weather and reported robbery incidents vary across NYC police precincts?
+
+:::
+
+I use robbery complaints recorded in 2025 and hourly temperature and precipitation estimates to examine this relationship. Analyzing police precincts rather than boroughs allows me to explore geographic differences in greater detail.
+
+The goal is to identify weather-related robbery patterns and determine whether these patterns differ across precincts. This study examines statistical associations rather than causal effects.
+
+# Relevant Prior Literature
+
+Previous research provides useful context for understanding the relationship between weather and crime.
+
+**Wesselbaum (2022)** examined violent crime and homicide in New York City from 2006 to 2020 using crime, weather, and air pollution data. The study found that greater rainfall was associated with fewer violent crimes, while weather conditions showed no immediate effect on homicide. These findings provide a useful comparison for my precipitation analysis.
+
+**Ranson (2014)** analyzed 30 years of crime and weather data across U.S. counties and found that higher temperatures were associated with increased criminal activity.
+
+Building on these studies, my analysis focuses on more recent NYC robbery records and examines whether weather-related associations differ across police precincts.
+
+
+## References
+
+- Wesselbaum, D. (2022). Violent crimes and homicide in New York City: The role of weather and pollution. Journal of Forensic and Legal Medicine, 91, 102430. https://doi.org/10.1016/j.jflm.2022.102430
+- Ranson, M. (2014). Crime, weather, and climate change. Journal of Environmental Economics and Management, 67(3), 274–302. https://doi.org/10.1016/j.jeem.2013.11.008
+
+
+# Data Sources and Provenance
+
+I use three publicly available data sources:
+
+1. **NYPD Complaint Data Historic** (NYC Open Data, dataset `qgea-i56i`) provides reported robbery incidents, occurrence dates and times, and precinct codes. [Data Source](https://data.cityofnewyork.us/d/qgea-i56i).
+
+2. **Open-Meteo Historical Weather API** provides ERA5 hourly temperature and total precipitation estimates at a reference coordinate in New York City (40.7128, -74.0060). [Data Source](https://open-meteo.com/en/docs/historical-weather-api).
+
+3. **NYC Police Precinct Boundaries** (NYC Department of City Planning, dataset `y76i-bdw7`) provides geographic boundaries used to visualize precinct-level robbery patterns and estimated temperature–robbery associations. [Data Source](https://data.cityofnewyork.us/d/y76i-bdw7).
+
+The data are acquired programmatically from public sources without relying on machine-specific absolute file paths. A wider UTC weather window ensures full coverage of the 2025 New York local-time calendar. Because the precipitation variable includes rain, showers, and snow, I use **with precipitation** rather than **rainy** throughout the analysis.
+
+
+
+
+
+
+
+
+
+```{r}
+#| label: setup
+
+required_packages <- c(
+  "tidyverse",
+  "lubridate",
+  "httr2",
+  "gt",
+  "scales",
+  "sf",
+  "sandwich"
+)
+
+missing_packages <- required_packages[
+  !vapply(
+    required_packages,
+    requireNamespace,
+    logical(1),
+    quietly = TRUE
+  )
+]
+
+if (length(missing_packages) > 0) {
+  install.packages(
+    missing_packages,
+    repos = "https://cloud.r-project.org"
+  )
+}
+
+invisible(
+  lapply(
+    required_packages,
+    library,
+    character.only = TRUE
+  )
+)
+
+theme_set(theme_minimal(base_size = 13))
+```
+
+## Acquire NYPD Complaint Records
+
+```{r}
+#| label: acquire-nypd
+
+nypd_response <- httr2::request(
+  "https://data.cityofnewyork.us/resource/qgea-i56i.csv"
+) |>
+  httr2::req_url_query(
+    `$select` = "cmplnt_num,cmplnt_fr_dt,cmplnt_fr_tm,addr_pct_cd,ofns_desc",
+    `$where` = paste(
+      "ofns_desc = 'ROBBERY'",
+      "AND cmplnt_fr_dt >= '2025-01-01T00:00:00'",
+      "AND cmplnt_fr_dt < '2026-01-01T00:00:00'"
+    ),
+    `$limit` = 50000
+  ) |>
+  httr2::req_retry(max_tries = 3) |>
+  httr2::req_perform()
+
+crime_raw <- readr::read_csv(
+  I(httr2::resp_body_string(nypd_response)),
+  show_col_types = FALSE,
+  col_types = cols(.default = col_character())
+)
+
+crime <- crime_raw |>
+  mutate(
+    local_date = lubridate::ymd(substr(cmplnt_fr_dt, 1, 10)),
+    local_hour = suppressWarnings(as.integer(substr(cmplnt_fr_tm, 1, 2))),
+    precinct = as.character(addr_pct_cd)
+  ) |>
+  filter(
+    !is.na(local_date),
+    year(local_date) == 2025,
+    !is.na(local_hour), between(local_hour, 0, 23),
+    !is.na(precinct), precinct != ""
+  )
+
+# Verify successful data acquisition
+stopifnot(
+  nrow(crime_raw) > 0,
+  nrow(crime) > 0
+)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+## Acquire ERA5 Hourly Weather
+
+```{r}
+#| label: acquire-weather
+weather_response <- httr2::request(
+  "https://archive-api.open-meteo.com/v1/archive"
+) |>
+  httr2::req_url_query(
+    latitude = 40.7128,
+    longitude = -74.0060,
+    start_date = "2025-01-01",
+    end_date = "2026-01-01",
+    hourly = "temperature_2m,precipitation",
+    models = "era5",
+    timezone = "GMT"
+  ) |>
+  httr2::req_retry(max_tries = 3) |>
+  httr2::req_perform()
+
+weather_json <- httr2::resp_body_json(
+  weather_response, simplifyVector = TRUE
+)
+
+weather_raw <- tibble(
+  time_utc = lubridate::ymd_hm(weather_json$hourly$time, tz = "UTC"),
+  temperature_c = as.numeric(weather_json$hourly$temperature_2m),
+  precipitation_mm = as.numeric(weather_json$hourly$precipitation)
+)
+
+weather <- weather_raw |>
+  mutate(
+    time_ny = lubridate::with_tz(time_utc, "America/New_York"),
+    local_date = as.Date(time_ny, tz = "America/New_York"),
+    local_hour = lubridate::hour(time_ny)
+  ) |>
+  filter(lubridate::year(local_date) == 2025)
+
+## Validate completeness of hourly weather data
+stopifnot(
+  nrow(weather) == 8760,
+  n_distinct(weather$time_utc) == 8760,
+  !anyNA(weather$temperature_c),
+  !anyNA(weather$precipitation_mm),
+  all(weather$precipitation_mm >= 0)
+)
+```
+
+### 2025 Data at a Glance {.unnumbered}
+
+:::: {.report-stats}
+
+::: {.stat-card}
+**`r format(nrow(crime), big.mark = ",")`**
+
+Reported Robberies
+
+*Valid complaint records*
+:::
+
+::: {.stat-card}
+**`r n_distinct(crime$precinct)`**
+
+Police Precincts
+
+*Across New York City*
+:::
+
+::: {.stat-card}
+**`r format(nrow(weather), big.mark = ",")`**
+
+Weather Hours
+
+*Full-year coverage*
+:::
+
+::::
+
+
+
+
+# Data Cleaning, Quality Control, and Hourly Matching
+
+## Time alignment and daylight saving time
+
+The fall daylight-saving transition repeats one local clock hour. To avoid duplicating robbery counts, I combine weather observations with the same local date and hour, average their temperatures, sum their precipitation, and track the number of hours using `hours_covered`. This preserves exposure time, although the recorded robbery start time cannot always distinguish between the two repeated hours.
+
+I also include hours in which no robberies were reported. Analyzing only hours with recorded incidents would exclude periods of zero crime activity and could bias the comparison across weather conditions. By constructing a complete precinct-hour panel, I can calculate robbery frequencies using both event counts and the total time exposed to each weather condition.
+
+```{r}
+#| label: hourly-panel
+weather_hourly <- weather |>
+  group_by(local_date, local_hour) |>
+  summarize(
+    temperature_c = mean(temperature_c, na.rm = TRUE),
+    precipitation_mm = sum(precipitation_mm, na.rm = TRUE),
+    hours_covered = n(),
+    .groups = "drop"
+  )
+
+crime_counts <- crime |>
+  count(precinct, local_date, local_hour, name = "robberies")
+
+unmatched_crimes <- crime |>
+  anti_join(weather_hourly, by = c("local_date", "local_hour"))
+
+precincts <- crime |>
+  distinct(precinct)
+
+# Include zero-robbery precinct-hours, rather than analyzing only event hours.
+precinct_hour_panel <- tidyr::crossing(precincts, weather_hourly) |>
+  left_join(
+    crime_counts,
+    by = c("precinct", "local_date", "local_hour")
+  ) |>
+  mutate(
+    robberies = replace_na(robberies, 0L),
+    temperature_bin = floor(temperature_c / 5) * 5,
+    precipitation_status = if_else(
+      precipitation_mm > 0, "With precipitation", "No precipitation"
+    )
+  )
+
+# Validate hourly matching and panel completeness
+stopifnot(
+  nrow(unmatched_crimes) == 0,
+  sum(precinct_hour_panel$robberies) == nrow(crime),
+  sum(weather_hourly$hours_covered) == 8760,
+  nrow(precinct_hour_panel) ==
+    n_distinct(crime$precinct) * nrow(weather_hourly),
+  !anyNA(precinct_hour_panel$robberies)
+)
+```
+
+
+
+### Data Quality Check: Daylight Saving Time
+
+To verify the completeness of the hourly weather data, I checked the number of unique local hour labels and the total number of actual observed hours.
+```{r}
+weather_hourly |>
+  summarise(
+    unique_hour_labels = n(),
+    actual_hours = sum(hours_covered),
+    repeated_hours = sum(hours_covered > 1)
+  )
+```
+
+The dataset contains `r sum(weather_hourly$hours_covered)` actual weather hours and `r nrow(weather_hourly)` unique local date-hour labels. The difference results from the repeated hour in November. Tracking `hours_covered` preserves the correct exposure time when calculating robbery frequencies.
+
+
+## Reproducible data quality summary
+
+```{r}
+#| label: quality-table
+quality_summary <- tibble(
+  `Quality check` = c(
+    "Downloaded robbery records",
+    "Valid robbery records",
+    "Distinct precincts",
+    "2025 New York-local weather hours",
+    "Missing hourly temperatures",
+    "Missing hourly precipitation",
+    "Unmatched valid robberies",
+    "Total matched robberies"
+  ),
+  `Result` = c(
+    nrow(crime_raw),
+    nrow(crime),
+    n_distinct(crime$precinct),
+    nrow(weather),
+    sum(is.na(weather$temperature_c)),
+    sum(is.na(weather$precipitation_mm)),
+    nrow(unmatched_crimes),
+    sum(precinct_hour_panel$robberies)
+  )
+)
+
+quality_summary |>
+  gt::gt() |>
+  gt::fmt_number(columns = Result, decimals = 0) |>
+  gt::tab_header(title = "Data coverage and quality checks")
+```
+The final dataset contains `r format(nrow(crime), big.mark = ",")` valid robbery records across `r n_distinct(crime$precinct)` NYC police precincts. The weather dataset covers `r format(nrow(weather), big.mark = ",")` hourly observations, with no missing temperature or precipitation values.
+
+All robbery records were successfully matched to their corresponding weather date and hour, resulting in a `r round(100 * (1 - nrow(unmatched_crimes) / nrow(crime)), 1)`% matching rate. This confirms complete time-based matching for the retained records, although recorded occurrence times may still be imprecise.
+
+
+
+
+
+
+# Analysis 1: Temperature and Reported Robbery Frequency
+
+I calculate reported robberies per 1,000 observed weather hours within 5°C temperature bins to account for differences in how often each temperature range occurs. I focus on the five precincts with the highest robbery counts and exclude temperature bins with fewer than 20 observed hours. These precincts provide a useful starting point but are not representative of all NYC precincts.
+
+```{r}
+#| label: temperature-figure
+#| fig-cap: "Reported robberies per 1,000 observed hours across 5°C temperature bins in the five highest-count precincts. Unadjusted descriptive association."
+top_five_precincts <- crime |>
+  count(precinct, sort = TRUE) |>
+  slice_head(n = 5) |>
+  pull(precinct)
+
+# Verify that the selected precincts match the reported analysis
+stopifnot(
+  setequal(
+    top_five_precincts,
+    c("40", "44", "47", "52", "75")
+  )
+)
+
+temperature_summary <- precinct_hour_panel |>
+  filter(precinct %in% top_five_precincts, !is.na(temperature_c)) |>
+  group_by(precinct, temperature_bin) |>
+  summarize(
+    robberies = sum(robberies),
+    observed_hours = sum(hours_covered),
+    .groups = "drop"
+  ) |>
+  filter(observed_hours >= 20) |>
+  mutate(rate_per_1000_hours = 1000 * robberies / observed_hours)
+
+temperature_summary |>
+  ggplot(aes(x = temperature_bin, y = rate_per_1000_hours,
+             color = precinct, group = precinct)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  scale_x_continuous(breaks = seq(-20, 40, by = 5)) +
+  labs(
+    title = "Temperature and reported robbery frequency",
+    subtitle = "Five high-count NYC precincts, 2025; descriptive rates",
+    x = "Temperature bin, °C (lower edge)",
+    y = "Reported robberies per 1,000 observed hours",
+    color = "Precinct"
+  )
+```
+```{r}
+#| label: temperature-key-values
+#| include: false
+
+get_temperature_rate <- function(pct, bin) {
+  value <- temperature_summary |>
+    filter(
+      precinct == as.character(pct),
+      temperature_bin == bin
+    ) |>
+    pull(rate_per_1000_hours)
+
+  stopifnot(length(value) == 1, !is.na(value))
+  value
+}
+```
+## Key Findings: Temperature and Robbery Frequency
+
+Across the five selected precincts, warmer temperatures generally corresponded to higher reported robbery frequencies, although the patterns were not always consistent.
+
+Precinct 40 showed a noticeable increase, from `r round(get_temperature_rate(40, 0), 1)` robberies per 1,000 observed hours at 0–5°C to `r round(get_temperature_rate(40, 25), 1)` at 25–30°C. In comparison, Precinct 75 increased from `r round(get_temperature_rate(75, 0), 1)` to `r round(get_temperature_rate(75, 25), 1)` across the same temperature ranges.
+
+Some precincts showed greater fluctuations than others. Since these rates do not account for seasonal patterns or time of day, I use regression models in the next section to examine whether the observed geographic differences remain after adjusting for these factors.
+
+
+
+
+
+
+# Analysis 2: Geographic Differences in Weather Associations
+
+## Geographic context of selected precincts
+
+The map below identifies the five selected precincts. Precincts 40 and 75 are highlighted separately because they serve as key examples in the temperature analysis above.
+```{r}
+#| label: precinct-map
+#| message: false
+#| warning: false
+#| fig-width: 8
+#| fig-height: 6
+#| out-width: "80%"
+#| fig-cap: "Geographic locations of the five high-count NYC police precincts selected for detailed analysis, with Precincts 40 and 75 highlighted separately."
+
+library(sf)
+library(dplyr)
+library(ggplot2)
+
+# Download official NYC police precinct boundaries
+dir.create("data", showWarnings = FALSE)
+
+map_url <- paste0(
+  "https://data.cityofnewyork.us/api/v3/views/",
+  "y76i-bdw7/query.geojson?accessType=DOWNLOAD"
+)
+
+map_file <- "data/nyc_police_precincts.geojson"
+
+if (!file.exists(map_file)) {
+  download.file(
+    map_url,
+    destfile = map_file,
+    mode = "wb"
+  )
+}
+
+# Read the geographic data
+precinct_map <- st_read(map_file, quiet = TRUE)
+
+# Check that the precinct column exists
+stopifnot("precinct" %in% names(precinct_map))
+
+precinct_map <- precinct_map |>
+  mutate(precinct = as.integer(precinct))
+
+# Use the same precincts as the temperature analysis
+selected_precincts <- as.integer(top_five_precincts)
+
+map_plot_data <- precinct_map |>
+  mutate(
+    group = case_when(
+      precinct %in% c(40, 75) ~ "Precincts 40 and 75",
+      precinct %in% selected_precincts ~ "Other selected precincts",
+      TRUE ~ "Other NYC precincts"
+    )
+  )
+
+# Plot NYC precinct boundaries
+ggplot(map_plot_data) +
+  geom_sf(
+    aes(fill = group),
+    color = "white",
+    linewidth = 0.2
+  ) +
+  geom_sf_text(
+    data = filter(
+      map_plot_data,
+      precinct %in% selected_precincts
+    ),
+    aes(label = precinct),
+    size = 3,
+    check_overlap = TRUE
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Precincts 40 and 75" = "#D95F02",
+      "Other selected precincts" = "#1B9E77",
+      "Other NYC precincts" = "grey85"
+    )
+  ) +
+  labs(
+    title = "Selected Robbery Precincts in NYC",
+    subtitle = "Geographic context for the 2025 temperature analysis",
+    fill = NULL,
+    caption = "Source: NYC Department of City Planning, precinct boundaries (2026)"
+  ) +
+  theme_void() +
+  theme(
+    legend.position = "bottom",
+    plot.title = element_text(face = "bold")
+  )
+```
+
+## Geographic Variation in the Temperature-Robbery Relationship
+
+To examine geographic differences beyond the five selected precincts, I fit a separate quasi-Poisson regression model for each precinct. The models estimate the percentage change in reported robbery frequency associated with a 5°C increase in temperature, adjusting for month, weekday, hour of day, and precipitation. An exposure offset accounts for the number of observed hours.
+
+I chose a quasi-Poisson model because the outcome is a count of reported robberies. Unlike a standard Poisson model, it allows the variance to differ from the mean. The log link also makes it possible to express the estimated temperature association as a percentage change in robbery frequency, which is easier to compare across precincts with different baseline crime levels.
+
+```{r}
+#| label: temperature-precinct-model
+#| message: false
+#| warning: false
+
+# Prepare data for precinct-level regression
+precinct_model_data <- precinct_hour_panel |>
+  mutate(
+    temp_per_5c = temperature_c / 5,
+    month = factor(lubridate::month(local_date)),
+    weekday = factor(lubridate::wday(local_date)),
+    hour_of_day = factor(local_hour),
+    with_precip = factor(precipitation_mm > 0)
+  ) |>
+  filter(
+    !is.na(temperature_c),
+    !is.na(precipitation_mm),
+    hours_covered > 0
+  )
+
+# Estimate the temperature association for one precinct
+fit_precinct_effect <- function(d) {
+
+  model <- glm(
+    robberies ~ temp_per_5c +
+      month + weekday + hour_of_day +
+      with_precip +
+      offset(log(hours_covered)),
+    data = d,
+    family = quasipoisson(link = "log")
+  )
+
+  beta <- unname(coef(model)["temp_per_5c"])
+  se <- sqrt(
+    vcov(model)["temp_per_5c", "temp_per_5c"]
+  )
+
+  tibble(
+    robbery_count = sum(d$robberies),
+    pct_change_per_5c = 100 * (exp(beta) - 1),
+    ci_lower = 100 * (exp(beta - 1.96 * se) - 1),
+    ci_upper = 100 * (exp(beta + 1.96 * se) - 1)
+  )
+}
+
+# Apply the model to all 78 precincts
+precinct_temperature_effects <- precinct_model_data |>
+  group_by(precinct) |>
+  group_modify(~ fit_precinct_effect(.x)) |>
+  ungroup()
+
+precinct_28 <- precinct_temperature_effects |>
+  filter(precinct == "28")
+
+precinct_84 <- precinct_temperature_effects |>
+  filter(precinct == "84")
+
+
+```
+
+```{r}
+
+#| label: temperature-association-map
+#| message: false
+#| warning: false
+#| fig-width: 9
+#| fig-height: 8
+#| fig-cap: "Estimated percentage change in reported robbery frequency per 5°C temperature increase, adjusted for month, weekday, hour, and precipitation. Labels identify the five high-count precincts selected for further analysis. Gray indicates fewer than 100 robberies or missing estimates."
+
+library(sf)
+library(dplyr)
+library(ggplot2)
+library(scales)
+
+# Join model estimates to NYC precinct boundaries
+map_effects <- precinct_map |>
+  mutate(precinct = as.character(precinct)) |>
+  left_join(
+    precinct_temperature_effects,
+    by = "precinct"
+  ) |>
+  mutate(
+    map_effect = if_else(
+      robbery_count >= 100,
+      pct_change_per_5c,
+      NA_real_
+    )
+  )
+
+# Check geographic matching
+stopifnot(nrow(map_effects) == nrow(precinct_map))
+
+# Draw the choropleth map
+ggplot(map_effects) +
+  geom_sf(
+    aes(fill = map_effect),
+    color = "white",
+    linewidth = 0.2
+  ) +
+  geom_sf_label(
+    data = map_effects |>
+      filter(precinct %in% top_five_precincts),
+    aes(label = precinct),
+    size = 3,
+    fontface = "bold",
+    color = "#18354F",
+    fill = "white",
+    alpha = 0.9,
+    label.padding = grid::unit(0.15, "lines"),
+    show.legend = FALSE
+  ) +
+  scale_fill_gradient2(
+    low = "#2C7FB8",
+    mid = "white",
+    high = "#D95F0E",
+    midpoint = 0,
+    na.value = "grey85",
+    labels = function(x) paste0(round(x), "%"),
+    name = "Estimated change\nper +5°C"
+  ) +
+  coord_sf(datum = NA) +
+  labs(
+    title = "Precinct-Level Temperature–Robbery Associations",
+    subtitle = "Adjusted estimated change in reported robbery frequency per +5°C, NYC, 2025",
+    caption = paste(
+      "Gray: fewer than 100 reported robberies or missing estimates.",
+      "Associations are descriptive and not causal."
+    )
+  ) +
+  theme_void() +
+  theme(
+    plot.title = element_text(
+      face = "bold",
+      size = 16
+    ),
+    plot.subtitle = element_text(size = 11),
+    legend.position = "right"
+  )
+
+```
+
+## Interpretation of Geographic Variation
+
+The map shows differences in estimated temperature–robbery associations across NYC. Many precincts have positive estimates, while others show weak or negative associations.
+
+For example, the estimated change in Precinct 28 is `r round(precinct_28$pct_change_per_5c, 1)`% per 5°C increase in temperature (95% CI: `r round(precinct_28$ci_lower, 1)`% to `r round(precinct_28$ci_upper, 1)`%). Precinct 84 has a smaller estimate of `r round(precinct_84$pct_change_per_5c, 1)`% (95% CI: `r round(precinct_84$ci_lower, 1)`% to `r round(precinct_84$ci_upper, 1)`%).
+
+Precincts with fewer than 100 reported robberies or missing estimates are shown in gray. Although the map suggests geographic variation, differences in individual estimates do not necessarily indicate statistically significant differences between precincts. This motivates the following statistical test.
+
+
+
+## Statistical Test: Geographic Differences in Temperature Associations
+
+To test whether temperature associations differ across the five high-count precincts, I compare two quasi-Poisson regression models:
+
+- **Model 1:** Assumes a common temperature association across precincts.
+- **Model 2:** Allows the temperature association to vary through precinct–temperature interaction terms.
+
+Both models adjust for month, weekday, hour of day, and precipitation. I use an F-test to determine whether allowing different temperature associations significantly improves the model fit.
+
+```{r}
+
+#| label: precinct-heterogeneity-test
+#| message: false
+#| warning: false
+
+# Use the same precincts as the descriptive analysis
+test_precincts <- sort(top_five_precincts)
+
+test_data <- precinct_model_data |>
+  filter(precinct %in% test_precincts) |>
+  mutate(
+    precinct = factor(precinct, levels = test_precincts)
+  )
+
+# Model 1: Same temperature association across precincts
+model_common <- glm(
+  robberies ~ precinct + temp_per_5c +
+    month + weekday + hour_of_day +
+    with_precip +
+    offset(log(hours_covered)),
+  data = test_data,
+  family = quasipoisson(link = "log")
+)
+
+# Model 2: Temperature association can vary by precinct
+model_interaction <- glm(
+  robberies ~ precinct * temp_per_5c +
+    month + weekday + hour_of_day +
+    with_precip +
+    offset(log(hours_covered)),
+  data = test_data,
+  family = quasipoisson(link = "log")
+)
+
+# Compare models with an F-test
+model_comparison <- anova(
+  model_common,
+  model_interaction,
+  test = "F"
+)
+
+print(model_comparison)
+
+```
+### Interpretation of the Statistical Test
+
+The model comparison produced an F-statistic of `r round(model_comparison[["F"]][2], 3)` and a p-value of `r round(model_comparison[["Pr(>F)"]][2], 4)`.
+
+At the 5% significance level, the test `r ifelse(model_comparison[["Pr(>F)"]][2] < 0.05, "provides evidence of different temperature associations", "does not provide sufficient evidence of different temperature associations")` across the five selected precincts.
+
+This does not mean that the associations are identical. It means that the available data do not provide strong enough evidence to distinguish them statistically. The following checks examine whether this conclusion is sensitive to daylight saving time and temporal dependence.
+
+
+## Sensitivity Analysis: Daylight Saving Time
+
+I repeat the model comparison after excluding the two daylight saving time (DST) transition dates in 2025: March 9 and November 2. This checks whether the unusual local-hour structures on these dates influence the statistical conclusion.
+
+```{r}
+
+#| label: dst-sensitivity-test
+#| message: false
+#| warning: false
+
+# Define the two DST transition dates in 2025
+dst_dates <- as.Date(c(
+  "2025-03-09",
+  "2025-11-02"
+))
+
+# Remove both dates from the five-precinct dataset
+sensitivity_data <- test_data |>
+  filter(!local_date %in% dst_dates)
+
+# Verify that repeated local hours are excluded
+stopifnot(all(sensitivity_data$hours_covered == 1))
+
+# Refit the same two models on the reduced dataset
+model_common_no_dst <- update(
+  model_common,
+  data = sensitivity_data
+)
+
+model_interaction_no_dst <- update(
+  model_interaction,
+  data = sensitivity_data
+)
+
+# Repeat the F-test
+comparison_no_dst <- anova(
+  model_common_no_dst,
+  model_interaction_no_dst,
+  test = "F"
+)
+
+# Compare original and sensitivity results
+sensitivity_results <- tibble(
+  Scenario = c(
+    "Original model",
+    "Excluding DST transition dates"
+  ),
+  F_statistic = c(
+    model_comparison[["F"]][2],
+    comparison_no_dst[["F"]][2]
+  ),
+  p_value = c(
+    model_comparison[["Pr(>F)"]][2],
+    comparison_no_dst[["Pr(>F)"]][2]
+  )
+) |>
+  mutate(
+    Conclusion = if_else(
+      p_value < 0.05,
+      "Reject H0",
+      "Fail to reject H0"
+    )
+  )
+
+# Display a formatted comparison table
+sensitivity_results |>
+  gt::gt() |>
+  gt::fmt_number(
+    columns = F_statistic,
+    decimals = 3
+  ) |>
+  gt::fmt_number(
+    columns = p_value,
+    decimals = 4
+  ) |>
+  gt::cols_label(
+    Scenario = "Model",
+    F_statistic = "F-statistic",
+    p_value = "P-value",
+    Conclusion = "Conclusion (5%)"
+  ) |>
+  gt::tab_header(
+    title = "Daylight Saving Time Sensitivity Analysis"
+  )
+
+```
+
+### Interpretation of the Sensitivity Analysis
+
+After excluding the DST transition dates, the F-statistic changed from `r round(sensitivity_results$F_statistic[1], 3)` to `r round(sensitivity_results$F_statistic[2], 3)`, and the p-value changed from `r round(sensitivity_results$p_value[1], 4)` to `r round(sensitivity_results$p_value[2], 4)`.
+
+Both p-values remained above 0.05. The statistical conclusion therefore remained unchanged, suggesting that the geographic heterogeneity result is not sensitive to the inclusion of these two dates.
+
+
+## Robustness Check: Date-Clustered Geographic Heterogeneity Test
+
+Observations recorded on the same date may be correlated across hours and precincts. To account for this dependence, I conduct a joint Wald test of the precinct–temperature interaction terms using date-clustered standard errors.
+
+
+```{r}
+
+#| label: clustered-geographic-test
+#| message: false
+#| warning: false
+
+# Verify that model observations match the data
+stopifnot(nobs(model_interaction) == nrow(test_data))
+
+# Calculate date-clustered standard errors
+date_clusters <- factor(test_data$local_date)
+
+cluster_cov <- sandwich::vcovCL(
+  model_interaction,
+  cluster = date_clusters,
+  type = "HC1"
+)
+
+# Identify the precinct-temperature interaction terms
+interaction_terms <- grep(
+  "precinct.*:temp_per_5c|temp_per_5c:precinct",
+  names(coef(model_interaction)),
+  value = TRUE
+)
+
+# We expect four interactions for five precincts
+stopifnot(length(interaction_terms) == 4)
+
+# Joint Wald test of the four interaction terms
+b <- coef(model_interaction)[interaction_terms]
+
+V <- cluster_cov[
+  interaction_terms,
+  interaction_terms,
+  drop = FALSE
+]
+
+wald_stat <- as.numeric(
+  t(b) %*% solve(V, b)
+)
+
+df_num <- length(b)
+df_den <- nlevels(date_clusters) - 1
+
+cluster_F <- wald_stat / df_num
+
+cluster_p <- pf(
+  cluster_F,
+  df1 = df_num,
+  df2 = df_den,
+  lower.tail = FALSE
+)
+
+# Compare the original and clustered tests
+geographic_robustness <- tibble(
+  Method = c(
+    "Conventional Quasi-Poisson F-test",
+    "Date-clustered joint Wald F-test"
+  ),
+  F_statistic = c(
+    model_comparison[["F"]][2],
+    cluster_F
+  ),
+  p_value = c(
+    model_comparison[["Pr(>F)"]][2],
+    cluster_p
+  )
+)
+
+geographic_robustness |>
+  gt::gt() |>
+  gt::fmt_number(
+    columns = F_statistic,
+    decimals = 3
+  ) |>
+  gt::fmt_number(
+    columns = p_value,
+    decimals = 4
+  ) |>
+  gt::cols_label(
+    Method = "Statistical Test",
+    F_statistic = "F-statistic",
+    p_value = "P-value"
+  ) |>
+  gt::tab_header(
+    title = "Geographic Heterogeneity: Robustness Check",
+    subtitle = "Five selected NYC precincts, 2025"
+  )
+
+```
+
+### Interpretation of the Geographic Robustness Check
+
+The conventional F-test produced a p-value of `r sprintf("%.4f", geographic_robustness$p_value[1])`, compared with `r sprintf("%.4f", geographic_robustness$p_value[2])` for the date-clustered Wald test.
+
+Both values exceed 0.05, so the statistical conclusion remains consistent under the two methods. Although the maps and descriptive rates show geographic variation, neither test provides sufficient evidence that temperature associations differ across the five selected precincts.
+
+This finding is limited to the five high-count precincts. In addition, clustering by date accounts for dependence within the same day but not necessarily across consecutive days.
+
+
+# Supplementary Analysis: Precipitation
+
+![](images/nyc_weather_image.jpg){width="85%" fig-align="center" fig-alt="Pedestrians crossing a snowy street in New York City" .report-photo}
+
+
+In addition to temperature, I examine whether reported robbery frequency differs between hours with and without precipitation across the same five precincts.
+
+```{r}
+#| label: precipitation-figure
+#| fig-cap: "Reported robberies per 1,000 observed hours with and without precipitation in five selected precincts. Unadjusted descriptive association."
+precipitation_summary <- precinct_hour_panel |>
+  filter(precinct %in% top_five_precincts,
+         !is.na(precipitation_mm)) |>
+  group_by(precinct, precipitation_status) |>
+  summarize(
+    robberies = sum(robberies),
+    observed_hours = sum(hours_covered),
+    .groups = "drop"
+  ) |>
+  mutate(rate_per_1000_hours = 1000 * robberies / observed_hours)
+
+precipitation_summary |>
+  ggplot(aes(x = precinct, y = rate_per_1000_hours,
+             fill = precipitation_status)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  labs(
+    title = "Reported robbery frequency by precipitation status",
+    subtitle = "Five high-count NYC precincts, 2025; unadjusted",
+    x = "Police precinct",
+    y = "Reported robberies per 1,000 observed hours",
+    fill = "Conditions"
+  )
+```
+
+## Comparing Robbery Frequencies by Precipitation Status
+
+I calculate the percentage difference in robbery frequency between hours with and without precipitation for each selected precinct.
+
+```{r}
+
+#| label: precipitation-comparison-table
+#| message: false
+#| warning: false
+
+# Calculate robbery frequency differences
+precipitation_comparison <- precipitation_summary |>
+  select(
+    precinct,
+    precipitation_status,
+    rate_per_1000_hours
+  ) |>
+  pivot_wider(
+    names_from = precipitation_status,
+    values_from = rate_per_1000_hours
+  ) |>
+  rename(
+    rate_no_precip = `No precipitation`,
+    rate_with_precip = `With precipitation`
+  ) |>
+  mutate(
+    pct_difference = if_else(
+      rate_no_precip > 0,
+      100 * (rate_with_precip / rate_no_precip - 1),
+      NA_real_
+    )
+  ) |>
+  arrange(as.integer(precinct))
+
+# Display publication-style table
+precipitation_comparison |>
+  gt::gt() |>
+  gt::fmt_number(
+    columns = c(
+      rate_no_precip,
+      rate_with_precip,
+      pct_difference
+    ),
+    decimals = 1
+  ) |>
+  gt::cols_label(
+    precinct = "Precinct",
+    rate_no_precip = "No Precipitation",
+    rate_with_precip = "With Precipitation",
+    pct_difference = "Difference (%)"
+  ) |>
+  gt::tab_header(
+    title = "Robbery Frequency by Precipitation Status",
+    subtitle = "Reported robberies per 1,000 observed hours, NYC 2025"
+  )
+
+```
+```{r}
+
+#| label: precipitation-key-values
+#| include: false
+
+precip_lower_n <- sum(
+  precipitation_comparison$pct_difference < 0,
+  na.rm = TRUE
+)
+
+precip_44 <- precipitation_comparison |>
+  filter(as.character(precinct) == "44")
+
+precip_52 <- precipitation_comparison |>
+  filter(as.character(precinct) == "52")
+
+stopifnot(
+  nrow(precip_44) == 1,
+  nrow(precip_52) == 1
+)
+
+```
+
+
+## Key Findings: Precipitation and Robbery Frequency
+
+Among the `r nrow(precipitation_comparison)` selected precincts, `r precip_lower_n` showed lower robbery frequencies during hours with precipitation.
+
+Precinct 44 showed the largest relative decrease, from `r round(precip_44$rate_no_precip, 1)` to `r round(precip_44$rate_with_precip, 1)` reported robberies per 1,000 observed hours, a decrease of `r round(abs(precip_44$pct_difference), 1)`%.
+
+Precinct 52 showed the opposite pattern, with a `r round(precip_52$pct_difference, 1)`% higher robbery frequency during precipitation hours.
+
+These comparisons do not account for temperature or temporal factors. I therefore use a regression model to examine whether the negative precipitation association remains after adjusting for these variables.
+
+
+
+## Adjusted Precipitation Analysis
+
+I fit a quasi-Poisson regression model to estimate the common precipitation association across the five selected precincts, adjusting for temperature, month, weekday, hour of day, and precinct. The model also accounts for differences in observed hours through an exposure offset.
+
+
+```{r}
+
+#| label: adjusted-precipitation-model
+#| message: false
+#| warning: false
+
+# Estimate a common adjusted precipitation association
+precip_model <- glm(
+  robberies ~ precinct +
+    with_precip + temp_per_5c +
+    month + weekday + hour_of_day +
+    offset(log(hours_covered)),
+  data = test_data,
+  family = quasipoisson(link = "log")
+)
+
+# Extract the precipitation coefficient
+precip_coef <- summary(precip_model)$coefficients
+
+term <- "with_precipTRUE"
+stopifnot(term %in% rownames(precip_coef))
+
+beta <- precip_coef[term, "Estimate"]
+se <- precip_coef[term, "Std. Error"]
+
+# Convert log-scale coefficient to percentage change
+precip_adjusted_results <- tibble(
+  estimated_change_pct = 100 * (exp(beta) - 1),
+  ci_lower = 100 * (exp(beta - 1.96 * se) - 1),
+  ci_upper = 100 * (exp(beta + 1.96 * se) - 1),
+  p_value = precip_coef[term, "Pr(>|t|)"]
+)
+
+precip_adjusted_results |>
+  gt::gt() |>
+  gt::fmt_number(
+    columns = everything(),
+    decimals = 3
+  ) |>
+  gt::cols_label(
+    estimated_change_pct = "Estimated Change (%)",
+    ci_lower = "95% CI Lower (%)",
+    ci_upper = "95% CI Upper (%)",
+    p_value = "P-value"
+  ) |>
+  gt::tab_header(
+    title = "Adjusted Precipitation–Robbery Association",
+    subtitle = "Five selected NYC precincts, 2025"
+  )
+
+```
+
+### Key Finding: Adjusted Precipitation Association
+
+After adjustment, the estimated change in reported robbery frequency during hours with precipitation was `r round(precip_adjusted_results$estimated_change_pct[1], 1)`% (95% CI: `r round(precip_adjusted_results$ci_lower[1], 1)`% to `r round(precip_adjusted_results$ci_upper[1], 1)`%), with a p-value of `r sprintf("%.4f", precip_adjusted_results$p_value[1])`.
+
+This negative association is consistent with the descriptive findings in most selected precincts. However, the model estimates a common association and does not test whether precipitation associations differ between precincts.
+
+
+
+## Robustness Check: Date-Clustered Standard Errors
+
+To account for possible dependence among observations recorded on the same day, I recalculate the standard errors by clustering observations by calendar date. The regression coefficients remain unchanged, but the confidence intervals and p-values may differ.
+
+```{r}
+
+#| label: clustered-precipitation-check
+#| message: false
+#| warning: false
+
+# Confirm the model retained all observations
+stopifnot(nobs(precip_model) == nrow(test_data))
+
+# Cluster observations by calendar date
+date_clusters <- as.factor(test_data$local_date)
+
+n_clusters <- nlevels(date_clusters)
+
+# Calculate date-clustered covariance matrix
+cluster_vcov <- sandwich::vcovCL(
+  precip_model,
+  cluster = date_clusters,
+  type = "HC1"
+)
+
+# Extract precipitation coefficient
+term <- "with_precipTRUE"
+
+beta <- unname(coef(precip_model)[term])
+
+cluster_se <- sqrt(cluster_vcov[term, term])
+
+# Use cluster-based degrees of freedom
+cluster_df <- n_clusters - 1
+
+t_stat <- beta / cluster_se
+
+cluster_p <- 2 * pt(
+  abs(t_stat),
+  df = cluster_df,
+  lower.tail = FALSE
+)
+
+critical_value <- qt(0.975, df = cluster_df)
+
+# Convert estimates to percentage changes
+precip_cluster_results <- tibble(
+  estimated_change_pct = 100 * (exp(beta) - 1),
+  ci_lower = 100 * (
+    exp(beta - critical_value * cluster_se) - 1
+  ),
+  ci_upper = 100 * (
+    exp(beta + critical_value * cluster_se) - 1
+  ),
+  p_value = cluster_p
+)
+
+# Compare conventional and clustered results
+precip_robustness_comparison <- bind_rows(
+  precip_adjusted_results |>
+    mutate(
+      Method = "Conventional Quasi-Poisson"
+    ),
+  precip_cluster_results |>
+    mutate(
+      Method = "Date-Clustered Standard Errors"
+    )
+) |>
+  select(
+    Method,
+    estimated_change_pct,
+    ci_lower,
+    ci_upper,
+    p_value
+  )
+
+# Format final results
+precip_robustness_comparison |>
+  gt::gt() |>
+  gt::fmt_number(
+    columns = c(
+      estimated_change_pct,
+      ci_lower,
+      ci_upper
+    ),
+    decimals = 2
+  ) |>
+  gt::fmt_number(
+    columns = p_value,
+    decimals = 4
+  ) |>
+  gt::cols_label(
+    Method = "Method",
+    estimated_change_pct = "Change (%)",
+    ci_lower = "95% CI Lower",
+    ci_upper = "95% CI Upper",
+    p_value = "P-value"
+  ) |>
+  gt::tab_header(
+    title = "Precipitation Association: Robustness Check",
+    subtitle = "Conventional vs. date-clustered inference"
+  )
+
+```
+
+### Interpretation of the Robustness Check
+
+Both methods estimated a `r round(abs(precip_robustness_comparison$estimated_change_pct[2]), 2)`% lower robbery frequency during hours with precipitation. The p-value changed from `r sprintf("%.4f", precip_robustness_comparison$p_value[1])` to `r sprintf("%.4f", precip_robustness_comparison$p_value[2])` after clustering by date.
+
+The date-clustered 95% confidence interval ranged from `r round(precip_robustness_comparison$ci_lower[2], 2)`% to `r round(precip_robustness_comparison$ci_upper[2], 2)`%. Since this interval excludes zero and the p-value remains below 0.05, the negative precipitation association remains statistically significant.
+
+The negative precipitation association remains supported after accounting for within-day dependence, although this does not establish a causal relationship.
+
+
+# Discussion and Limitations
+
+## Discussion
+
+The temperature and precipitation analyses provide different levels of statistical evidence. Warmer temperatures generally corresponded to higher robbery frequencies, but the interaction tests did not establish significant differences in temperature associations across the five selected precincts. In contrast, the negative precipitation association remained statistically significant after adjusting for other variables and clustering standard errors by date.
+
+These findings are broadly consistent with Ranson (2014), who found positive associations between temperature and criminal activity, and Wesselbaum (2022), who identified a negative association between rainfall and violent crime in NYC. My analysis adds a geographic perspective by examining robbery patterns at the precinct level.
+
+## Limitations
+
+Several limitations should be considered when interpreting these findings.
+
+1. **Reported crime data:** NYPD records do not capture unreported robberies, and recorded occurrence times may be imprecise.
+
+2. **Weather measurement:** The weather data come from a single NYC reference coordinate and may not capture local weather differences across precincts.
+
+3. **Sample selection and study period:** The main statistical tests focus on five high-count precincts during 2025. The findings may not apply to other precincts or years.
+
+4. **Model assumptions:** The models assume a log-linear temperature association and cannot account for all unobserved factors. Date clustering also does not fully address dependence across consecutive days.
+
+5. **Exposure measurement:** Robberies per 1,000 observed hours measure incident frequency rather than individual crime risk. Population density, pedestrian activity, and commercial land use may influence the observed geographic patterns.
+
+Given these limitations, the results should be interpreted as statistical associations rather than causal relationships.
+
+
+
+# Conclusion and Future Work
+
+## Conclusion
+
+This study examined how weather conditions were associated with reported robbery incidents across NYC police precincts in 2025.
+
+The results show geographic variation in estimated temperature–robbery associations. However, the statistical tests did not provide sufficient evidence that these associations differ across the five selected high-count precincts. The supplementary analysis found a negative association between precipitation and robbery frequency, which remained statistically significant after clustering standard errors by date.
+
+These findings contribute to our team's overarching research question by showing that different weather variables may have different associations with robbery activity. They also highlight the importance of distinguishing observed geographic patterns from statistically supported differences.
+
+## Future Work
+
+Future research could extend this analysis by using multiple years of crime records, precinct-specific weather estimates, and population or activity-based exposure measures.
+
+Additional models could examine nonlinear temperature relationships, test geographic differences across all NYC precincts, and better account for temporal dependence. More precise robbery occurrence times could also improve the matching of crime and weather records.
+
+These improvements would help determine whether the patterns observed in 2025 remain consistent across locations and over time.

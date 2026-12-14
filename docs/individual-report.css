@@ -1,0 +1,199 @@
+/* =========================================
+   NYC Weather & Robbery
+   STA 9750 Individual Report
+   ========================================= */
+
+
+/* 1. Main color palette */
+
+:root {
+  --navy: #18354F;
+  --slate-blue: #56788E;
+  --orange: #D95F02;
+  --light-blue: #EDF3F7;
+  --body-text: #344054;
+}
+
+
+/* 2. Body text */
+
+body {
+  color: var(--body-text);
+  line-height: 1.75;
+}
+
+
+/* 3. Main section headings */
+
+main.content h1:not(.title) {
+  color: var(--navy);
+  border-bottom: 3px solid var(--slate-blue);
+  padding-bottom: 10px;
+  margin-top: 2em;
+  font-weight: 700;
+}
+
+
+/* 4. Subsection headings */
+
+main.content h2 {
+  color: var(--slate-blue);
+  border-bottom: 1px solid #D5E0E8;
+  padding-bottom: 8px;
+  margin-top: 1.6em;
+}
+
+main.content h3 {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+
+/* 5. Section numbers */
+
+.header-section-number {
+  color: var(--slate-blue);
+}
+
+
+/* 6. Hyperlinks */
+
+main.content a {
+  color: var(--slate-blue);
+}
+
+main.content a:hover {
+  color: var(--orange);
+}
+
+
+/* 7. Table of contents */
+
+#TOC {
+  font-size: 0.9rem;
+}
+
+#toc-title {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+#TOC .nav-link.active {
+  color: var(--navy) !important;
+  border-left-color: var(--orange) !important;
+  font-weight: 600;
+}
+
+
+/* 8. Decorative photographs */
+
+img.report-photo,
+.report-photo img {
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(24, 53, 79, 0.12);
+  margin-top: 12px;
+  margin-bottom: 16px;
+}
+
+
+/* 9. Figure captions */
+
+figcaption,
+.figure-caption {
+  color: var(--slate-blue);
+  font-size: 0.9rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+
+/* 10. Statistical tables */
+
+.gt_table .gt_heading {
+  background-color: var(--light-blue);
+  color: var(--navy);
+}
+
+.gt_table .gt_col_headings {
+  background-color: var(--navy);
+  color: white;
+}
+
+.gt_table .gt_col_heading {
+  font-weight: 600;
+  color: white;
+}
+
+
+/* 11. Collapsible R code */
+
+details > summary {
+  color: var(--slate-blue);
+  font-weight: 500;
+}
+
+details > summary:hover {
+  color: var(--navy);
+}
+
+
+/* 12. Research question and key findings */
+
+.research-question {
+  background-color: var(--light-blue);
+  border-left: 5px solid var(--navy);
+  border-radius: 4px;
+  padding: 18px 22px;
+  margin: 20px 0;
+}
+
+.key-finding {
+  background-color: #FFF6EE;
+  border-left: 5px solid var(--orange);
+  border-radius: 4px;
+  padding: 18px 22px;
+  margin: 20px 0;
+}
+
+/* 13. Dynamic data overview cards */
+
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.stat-card {
+  background-color: #EDF3F7;
+  border-top: 4px solid #18354F;
+  border-radius: 8px;
+  padding: 22px 12px;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(24, 53, 79, 0.08);
+}
+
+.stat-card strong {
+  display: block;
+  color: #18354F;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.stat-card p {
+  margin: 6px 0;
+  color: #56788E;
+  font-weight: 500;
+}
+
+.stat-card em {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-style: normal;
+}
+
+@media (max-width: 600px) {
+  .report-stats {
+    grid-template-columns: 1fr;
+  }
+}
