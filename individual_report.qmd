@@ -1308,3 +1308,10 @@ Future research could extend this analysis by using multiple years of crime reco
 Additional models could examine nonlinear temperature relationships, test geographic differences across all NYC precincts, and better account for temporal dependence. More precise robbery occurrence times could also improve the matching of crime and weather records.
 
 These improvements would help determine whether the patterns observed in 2025 remain consistent across locations and over time.
+
+
+::: {.callout-note title="AI Usage Statement" collapse="true"}
+
+ChatGPT was used to assist with R code development, debugging, statistical methods, data visualization, report organization, and checking some grammar issues. 
+
+:::
