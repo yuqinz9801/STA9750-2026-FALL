@@ -1,0 +1,300 @@
+
+/* ==================================================
+   STA 9750 - Final Group Summary Report
+   Weather and Reported Crime in New York City
+   ================================================== */
+
+
+/* 01. Color Palette */
+
+:root {
+  --navy: #17354D;
+  --steel-blue: #426B88;
+  --light-blue: #EAF1F6;
+  --off-white: #F8FAFC;
+  --body-text: #344054;
+  --border-color: #D5E0E8;
+}
+
+
+/* 02. General Typography */
+
+body {
+  background-color: #FFFFFF;
+  color: var(--body-text);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+main.content p {
+  margin-bottom: 1.2rem;
+}
+
+main.content li {
+  margin-bottom: 0.5rem;
+}
+
+
+/* 03. Navigation Bar */
+
+.navbar {
+  background-color: var(--navy) !important;
+  border-bottom: 3px solid var(--steel-blue);
+}
+
+.navbar .navbar-brand,
+.navbar .nav-link {
+  color: #FFFFFF !important;
+}
+
+
+/* 04. Title Block */
+
+#title-block-header {
+  background-color: var(--light-blue);
+  border-top: 5px solid var(--navy);
+  border-radius: 6px;
+  padding: 32px;
+  margin-bottom: 40px;
+}
+
+.quarto-title .title {
+  color: var(--navy);
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 750;
+  line-height: 1.25;
+  border: none;
+  margin-top: 0;
+}
+
+.quarto-title .subtitle {
+  color: var(--steel-blue);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.quarto-title-meta {
+  border-top: 1px solid #C4D3DF;
+  padding-top: 18px;
+  margin-top: 20px;
+}
+
+.quarto-title-meta-heading {
+  color: var(--steel-blue);
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+.quarto-title-meta-contents {
+  color: var(--navy);
+}
+
+
+/* 05. Main Section Headings */
+
+main.content section > h1 {
+  color: var(--navy);
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 42px;
+  margin-bottom: 22px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--steel-blue);
+}
+
+
+/* 06. Subsection Headings */
+
+main.content section > h2 {
+  color: var(--navy);
+  font-size: 23px;
+  font-weight: 650;
+  background-color: var(--light-blue);
+  border-left: 4px solid var(--steel-blue);
+  border-bottom: none;
+  border-radius: 3px;
+  padding: 12px 16px;
+  margin-top: 32px;
+  margin-bottom: 20px;
+}
+
+main.content h3 {
+  color: var(--steel-blue);
+  font-size: 19px;
+  font-weight: 650;
+}
+
+
+/* 07. Figures and Images */
+
+main.content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 20px auto;
+}
+
+.quarto-figure {
+  margin-top: 24px;
+  margin-bottom: 30px;
+}
+
+.quarto-figure img {
+  border-radius: 4px;
+}
+
+
+/* 08. Figure and Table Captions */
+
+figcaption,
+.table-caption,
+.report-caption {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+
+
+/* 09. Tables */
+
+main.content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  margin-top: 20px;
+  margin-bottom: 26px;
+}
+
+main.content table thead th {
+  background-color: var(--navy);
+  color: #FFFFFF;
+  padding: 13px 15px;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+}
+
+main.content table tbody td {
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+main.content table tbody tr:nth-child(even) {
+  background-color: var(--off-white);
+}
+
+main.content table tbody tr:hover {
+  background-color: var(--light-blue);
+}
+
+
+/* 10. Table of Contents */
+
+#TOC {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+#TOC a {
+  color: #526477;
+}
+
+#TOC .nav-link.active {
+  color: var(--navy) !important;
+  font-weight: 650;
+  border-left-color: var(--steel-blue) !important;
+}
+
+
+/* 11. Hyperlinks */
+
+main.content a {
+  color: #356D98;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+main.content a:hover {
+  color: var(--navy);
+}
+
+
+/* 12. References */
+
+.references p {
+  padding-left: 2em;
+  text-indent: -2em;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+
+/* 13. Text Emphasis */
+
+main.content strong {
+  color: var(--navy);
+}
+
+
+/* 14. Mobile Layout */
+
+@media (max-width: 768px) {
+
+  #title-block-header {
+    padding: 20px;
+  }
+
+  main.content section > h1 {
+    font-size: 25px;
+  }
+
+  main.content section > h2 {
+    font-size: 20px;
+  }
+
+  main.content table {
+    font-size: 13px;
+  }
+}
+
+/* 15. Final Figure Sizing */
+
+main.content img[src*="summary_assets_final/"] {
+  display: block;
+  width: 85% !important;
+  max-width: 100%;
+  height: auto !important;
+  margin: 20px auto;
+}
+
+/* 16. Print Layout */
+
+@media print {
+
+  body {
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  main.content section > h1,
+  main.content section > h2,
+  main.content section > h3 {
+    break-after: avoid;
+  }
+
+  main.content img {
+    max-width: 80%;
+    max-height: 450px;
+    object-fit: contain;
+    break-inside: avoid;
+    margin: 12px auto;
+  }
+
+  figure,
+  .quarto-figure,
+  table {
+    break-inside: avoid;
+  }
+}

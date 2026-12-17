@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Maria Rashid">
+<meta name="author" content="Kyal Sin Lin Lei (Ennea)">
+<meta name="author" content="Sanghyun Seong (Sam)">
+<meta name="author" content="Yuqin Zheng">
+<meta name="dcterms.date" content="2026-12-17">
+
+<title>Weather and Reported Crime in New York City – STA 9750 Submission Material</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-6191c8c4c757b97205a8995aa6c30869.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="summary-report.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">STA 9750 Submission Material</span>
+    </a>
+  </div>
+        <div class="quarto-navbar-tools tools-end">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of Contents</h2>
+   
+  <ul>
+  <li><a href="#introduction-research-motivation" id="toc-introduction-research-motivation" class="nav-link active" data-scroll-target="#introduction-research-motivation">1. Introduction &amp; Research Motivation</a></li>
+  <li><a href="#relevant-prior-literature" id="toc-relevant-prior-literature" class="nav-link" data-scroll-target="#relevant-prior-literature">2. Relevant Prior Literature</a></li>
+  <li><a href="#data-sources-limitations" id="toc-data-sources-limitations" class="nav-link" data-scroll-target="#data-sources-limitations">3. Data Sources &amp; Limitations</a>
+  <ul class="collapse">
+  <li><a href="#data-sources" id="toc-data-sources" class="nav-link" data-scroll-target="#data-sources">3.1 Data Sources</a></li>
+  <li><a href="#data-limitations" id="toc-data-limitations" class="nav-link" data-scroll-target="#data-limitations">3.2 Data Limitations</a></li>
+  </ul></li>
+  <li><a href="#key-findings" id="toc-key-findings" class="nav-link" data-scroll-target="#key-findings">4. Key Findings</a>
+  <ul class="collapse">
+  <li><a href="#temperature-and-assault-maria" id="toc-temperature-and-assault-maria" class="nav-link" data-scroll-target="#temperature-and-assault-maria">4.1 Temperature and Assault — Maria</a></li>
+  <li><a href="#precipitation-and-grand-larceny-ennea" id="toc-precipitation-and-grand-larceny-ennea" class="nav-link" data-scroll-target="#precipitation-and-grand-larceny-ennea">4.2 Precipitation and Grand Larceny — Ennea</a></li>
+  <li><a href="#weather-and-motor-vehicle-theft-sam" id="toc-weather-and-motor-vehicle-theft-sam" class="nav-link" data-scroll-target="#weather-and-motor-vehicle-theft-sam">4.3 Weather and Motor Vehicle Theft — Sam</a></li>
+  <li><a href="#weather-and-robbery-yuqin" id="toc-weather-and-robbery-yuqin" class="nav-link" data-scroll-target="#weather-and-robbery-yuqin">4.4 Weather and Robbery — Yuqin</a></li>
+  </ul></li>
+  <li><a href="#integrated-discussion" id="toc-integrated-discussion" class="nav-link" data-scroll-target="#integrated-discussion">5. Integrated Discussion</a></li>
+  <li><a href="#conclusion-future-directions" id="toc-conclusion-future-directions" class="nav-link" data-scroll-target="#conclusion-future-directions">6. Conclusion &amp; Future Directions</a></li>
+  <li><a href="#individual-reports" id="toc-individual-reports" class="nav-link" data-scroll-target="#individual-reports">7. Individual Reports</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">8. References</a></li>
+  <li><a href="#section" id="toc-section" class="nav-link" data-scroll-target="#section"></a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content column-page-left" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Weather and Reported Crime in New York City</h1>
+<p class="subtitle lead">Exploring Patterns Across Offense Types, Time of Day, and Police Precincts</p>
+</div>
+
+
+
+<div class="quarto-title-meta column-page-left">
+
+    <div>
+    <div class="quarto-title-meta-heading">Authors</div>
+    <div class="quarto-title-meta-contents">
+             <p>Maria Rashid </p>
+             <p>Kyal Sin Lin Lei (Ennea) </p>
+             <p>Sanghyun Seong (Sam) </p>
+             <p>Yuqin Zheng </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 17, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="introduction-research-motivation" class="level1">
+<h1>1. Introduction &amp; Research Motivation</h1>
+<p>Short-term weather fluctuations—such as shifts in temperature and precipitation—alter daily routines, mobility, and crowd density in a city like New York. Because these behavioral changes affect how people use public spaces, they can also influence opportunities for different types of crime. Examining these patterns can offer practical insights for urban safety and help police precincts anticipate shifts in demand when allocating resources.</p>
+<p>We ask how weather conditions were associated with reported crime in New York City in 2025 and whether the patterns varied by offense type, time of day, month, and police precinct. To answer this question, we focus on four specific analyses: <strong>(1) temperature and assault across different times of day, (2) precipitation and grand larceny across months, (3) weather patterns and motor vehicle theft between daytime and nighttime, and (4) geographic variation in the relationship between weather and robbery across precincts.</strong></p>
+</section>
+<section id="relevant-prior-literature" class="level1">
+<h1>2. Relevant Prior Literature</h1>
+<p>At a national scale, Ranson (2014) analyzed monthly crime and weather data across 2,997 U.S. counties from 1980 to 2009. He found that higher temperatures generally increased criminal activity, with distinct responses between violent and property offenses—underscoring the need to analyze crime types separately rather than in aggregate. Focusing specifically on New York City, Wesselbaum (2022) examined hourly crime observations alongside weather and air pollution records from 2006 to 2020. His results showed that higher rainfall was associated with fewer violent crimes, whereas homicide exhibited no statistically significant immediate response to weather, demonstrating that weather-crime dynamics remain heterogeneous even within a single city. We build on these studies using 2025 New York City data to examine offense-specific patterns across times of day, months, and police precincts.</p>
+</section>
+<section id="data-sources-limitations" class="level1">
+<h1>3. Data Sources &amp; Limitations</h1>
+<section id="data-sources" class="level2">
+<h2 class="anchored" data-anchor-id="data-sources">3.1 Data Sources</h2>
+<p>This analysis relies on two publicly available datasets covering January 1 to December 31, 2025. Crime records come from the NYPD Complaint Data Historic dataset on NYC Open Data (New York City Police Department, 2025), which logs incident-level details including offense classification, occurrence date and time, and police precinct. From these records, we filtered for four offense categories: assault, grand larceny, motor vehicle theft, and robbery.</p>
+<p>We retrieved historical weather data via the Open-Meteo Historical Weather API (Open-Meteo, 2025), using ERA5 hourly estimates for temperature (°C) and precipitation (mm). We merged the crime and weather records using New York City local time and aggregated the combined dataset to the temporal and spatial scales required for each analysis.</p>
+</section>
+<section id="data-limitations" class="level2">
+<h2 class="anchored" data-anchor-id="data-limitations">3.2 Data Limitations</h2>
+<p>NYPD records cover reported incidents only. In addition, the ERA5 weather series provides a single citywide baseline rather than neighborhood-level measurements, which may mask localized microclimate variations in precinct-level comparisons.</p>
+<p>With only 2025 data, we cannot assess multi-year trends or whether these patterns recur. Finally, crime rates are shaped by numerous confounding factors—including population density, seasonal events, foot traffic, and shifting policing practices—that are not controlled for in this analysis. As a result, our findings reflect statistical associations rather than causal effects of weather on crime.</p>
+</section>
+</section>
+<section id="key-findings" class="level1">
+<h1>4. Key Findings</h1>
+<section id="temperature-and-assault-maria" class="level2">
+<h2 class="anchored" data-anchor-id="temperature-and-assault-maria">4.1 Temperature and Assault — Maria</h2>
+<p>Our investigation into the influence of weather fluctuations on crime trends in 2025 uncovered compelling correlations between weather and crime. Our findings revealed a distinct pattern: as temperatures increased, the number of reported crime incidents tended to rise. This correlation suggested that warmer temperatures may encourage more outdoor activities, potentially increasing opportunities for criminal behavior. There are different types of crimes, one of which is assault, which involves physical attacks to cause harm to another person. In warmer temperatures, people tend to be outdoors more often, increasing social interactions that may lead to conflict. However, warm temperatures alone do not determine the number of assaults; the activities people engage in during different times of the day may influence the number of assaults. The time of day matters, as there are different activities that occur during specific hours that may take up people's time and may limit their time to engage in activities that involve social gatherings. For example, in the morning and afternoon, people are occupied with work, school, and daily responsibilities, while in the evening and overnight, people engage in social gatherings, entertainment, and nightlife activities.</p>
+<p><img src="summary_assets_final/media/image8.png" style="width:5.13781in;height:3.32132in"></p>
+<p><strong>Figure 1. Temperature and reported assaults by time of day, NYC, 2025 (°F).</strong></p>
+<p>Figure 1 shows the relationship between temperature and the average number of reported assaults per hour across four times of day in New York City in 2025. All four lines show an upward trend, suggesting that higher temperatures are associated with more reported assaults at every time of day. Evening has the steepest slope, reflecting that reported assaults increase more rapidly as temperatures rise. Overnight has the second-steepest slope, even though fewer assaults generally occur overnight. Afternoon has a moderate upward slope, indicating that reported assaults gradually increase as temperatures rise. Morning has the flattest slope, meaning that as temperatures increase, the number of reported assaults increases only slightly. That being said, all four lines are positive, but their steepness differs depending on the time of day.</p>
+<p><img src="summary_assets_final/media/image11.png" style="width:5.26965in;height:4.1898in"></p>
+<p><strong>Figure 2. Average daily temperature and total reported crimes in NYC, 2025 (r = 0.39, °F).</strong></p>
+<p>As the average temperature rises, there is a corresponding increase in crime frequency. There is a positive correlation (r = 0.39), suggesting that reported crime frequency tends to be higher on warmer days.</p>
+</section>
+<section id="precipitation-and-grand-larceny-ennea" class="level2">
+<h2 class="anchored" data-anchor-id="precipitation-and-grand-larceny-ennea">4.2 Precipitation and Grand Larceny — Ennea</h2>
+<p>We grouped days into three categories based on total daily precipitation: dry (0 mm), light (more than 0 but less than 5 mm), and heavier (5 mm or more). We compared average daily complaint counts because dry days occurred nearly three times as often as days with heavier precipitation (192 versus 66). Grand larceny complaints averaged 125.4, 124.3, and 123.3 per day across the three groups, respectively.</p>
+<p><img src="summary_assets_final/media/image9.png" style="width:5.09371in;height:2.79921in"></p>
+<p><strong>Figure 3. Number of days and average daily grand larceny complaints by precipitation group, NYC, 2025.</strong></p>
+<p>Heavier days averaged fewer complaints in 8 of 12 months, but the gap changed direction. February averaged 21.1 fewer complaints per day on heavier days than on dry days, while November averaged 16.4 more. February had five heavier days, and November had four, so one unusual day could noticeably shift either average.</p>
+<p><img src="summary_assets_final/media/image3.png" style="width:5.08983in;height:2.79921in"></p>
+<p><strong>Figure 4. Monthly difference in average daily complaints, calculated as heavier days minus dry days. Bars below zero indicate fewer complaints on heavier days.</strong></p>
+<p>After accounting for month and day of week, the analysis estimated 2.8% fewer complaints on heavier days (adjusted count ratio 0.972). The 95% confidence interval ranged from 6.6% fewer to 1.0% more, so equal expected counts remained plausible. A further test asked whether the precipitation association (light and heavier days, each compared with dry days) differed from month to month; it found only limited evidence of such variation (p = 0.066).</p>
+</section>
+<section id="weather-and-motor-vehicle-theft-sam" class="level2">
+<h2 class="anchored" data-anchor-id="weather-and-motor-vehicle-theft-sam">4.3 Weather and Motor Vehicle Theft — Sam</h2>
+<p>Vehicle owners rarely witness theft; most discover it hours later, making the timing uncertain. For patrol and parking enforcement, two questions follow: Are theft complaints more frequent per hour after dark, and does rain change that pattern? We matched all 13,366 NYPD motor vehicle theft complaints from 2025 with 8,760 hourly Open-Meteo observations and daily solar schedules. Based on recorded start times, the nighttime-to-daytime complaint rate ratio was 1.73 (1.94 vs.&nbsp;1.12 complaints/hour) and rose to 1.85 (95% CI: 1.78–1.92) after adjusting for calendar month. Timing matters: 96.1% of complaints report an occurrence window (median 6.17 hours), and half straddle sunrise or sunset. Nighttime rates remained higher across alternative timing rules (1.61–1.74×), calendar months, and temperature bands.</p>
+<p><img src="summary_assets_final/media/image2.png" style="width:5.23958in;height:2.80897in"></p>
+<p><strong>Figure 5. Reported MVT complaints by recorded start hour with annual daylight status, NYC, 2025.</strong></p>
+<p>The chart shows 2025 NYPD MVT complaints by recorded start hour (Specification A), with shading indicating annual solar status (always daytime, always nighttime, or mixed across the year). It shows an early-morning trough at 06:00 (237 complaints) and an evening peak at 20:00 (893 complaints).</p>
+<p><img src="summary_assets_final/media/image7.png" style="width:5.52485in;height:1.41436in"></p>
+<p><strong>Table 1. Comparison of nighttime and daytime motor vehicle theft complaint rates under alternative timing specifications in NYC, 2025.</strong></p>
+<p>The nighttime excess is consistent across three ways of handling uncertain occurrence windows. Under Specification A, using recorded start times, the nighttime rate was 1.94 complaints per hour versus 1.12 during the day, a ratio of 1.73. Under Specification B, which spreads eligible windows evenly over up to 48 hours, the rates were 1.76 versus 1.09 per hour, a ratio of 1.61. Under Specification C, which analyzes the 519 records without usable windows separately, the rates were 0.07 versus 0.04 per hour, a ratio of 1.69.</p>
+<p>Figure 6 demonstrates that nighttime rates exceeded daytime rates every month of 2025 under both the start-time rule (1.58–2.12) and the window-spread rule (1.53–1.98). The pattern also persists among the 1,786 most precisely timed complaints, whose start minutes do not fall on five-minute marks: the night-to-day ratio is 2.16. This suggests that coarse clock rounding does not explain the nighttime excess.</p>
+<p><img src="summary_assets_final/media/image1.png" style="width:4.92188in;height:3.18341in"></p>
+<p><strong>Figure 6. Monthly night-to-day MVT complaint rate ratios under the start-time and window-spread rules, NYC, 2025.</strong></p>
+<p>Rainy hours had roughly the same number of complaints per hour as dry hours, or slightly fewer. Month-adjusted rate ratios were 0.98 (95% CI: 0.91–1.06) during the day and 0.95 (0.88–1.03) at night; the wet-versus-dry difference in the night/day gap was also small (interaction ratio 0.97, 95% CI: 0.88–1.07). All three rain intervals included 1, while both night/day ratios excluded it (1.85 dry; 1.80 rain).</p>
+<p><img src="summary_assets_final/media/image5.png" style="width:6.31733in;height:1.91776in"></p>
+<p><strong>Table 2. Month-adjusted rain-versus-dry rate ratios for MVT complaints by time of day, with 95% confidence intervals, NYC, 2025.</strong></p>
+<p>Two caveats apply to these 2025 observational results. First, complaint times are the reported windows rather than observed moments of theft, and the recorded minutes are rounded (87% fall on five-minute marks). Second, Open-Meteo's solar data use fixed standard time while NYPD complaints use local clock time; aligning summer records reduced the unadjusted night/day ratio from 1.73 to 1.61 but did not change the conclusion.</p>
+</section>
+<section id="weather-and-robbery-yuqin" class="level2">
+<h2 class="anchored" data-anchor-id="weather-and-robbery-yuqin">4.4 Weather and Robbery — Yuqin</h2>
+<p>Using 15,024 reported robberies across 78 NYC police precincts in 2025, we examined whether weather-related robbery patterns varied geographically. We focused on the five highest-count precincts (40, 44, 47, 52, and 75) and calculated robbery rates per 1,000 observed weather hours to account for how frequently each weather condition occurred.</p>
+<p><img src="summary_assets_final/media/image12.png" style="width:5.27597in;height:3.25521in"></p>
+<p><strong>Figure 7. Reported robberies per 1,000 observed weather hours across temperature ranges in five high-count NYC police precincts, 2025.</strong></p>
+<p>Warmer temperatures generally corresponded to higher robbery rates. For example, Precinct 40 rose from 54.1 robberies per 1,000 observed hours at 0–5°C to 99.4 at 25–30°C, whereas Precinct 75 showed a smaller increase from 61.7 to 68.7. Our precinct-level map also showed geographic variation in estimated temperature associations, with positive estimates in many precincts and near-zero or negative estimates in others.</p>
+<p><img src="summary_assets_final/media/image4.png" style="width:5.59896in;height:3.49511in"></p>
+<p><strong>Figure 8. Adjusted estimated percentage change in reported robbery frequency associated with a 5°C increase in temperature across NYC police precincts, 2025.</strong></p>
+<p>Neither the conventional model comparison (<span class="math inline">\(p = 0.1293\)</span>) nor the date-clustered robustness test (<span class="math inline">\(p = 0.1475\)</span>) found sufficient evidence that temperature associations differed across the five selected precincts. Excluding daylight saving time transition dates yielded a similar result (<span class="math inline">\(p = 0.1531\)</span>).</p>
+<p>Precipitation followed a more consistent pattern. Four of the five selected precincts recorded lower robbery rates during hours with precipitation. After adjusting for temperature, temporal factors, and precinct, estimated robbery frequency was 14.47% lower during precipitation hours, and this association remained statistically significant after accounting for within-day dependence (<span class="math inline">\(p = 0.0130\)</span>).</p>
+<p><img src="summary_assets_final/media/image6.png" style="width:5.13812in;height:2.12768in"></p>
+<p><strong>Table 3. Statistical comparison of temperature–robbery associations across five selected NYC police precincts, 2025.</strong></p>
+<p><img src="summary_assets_final/media/image10.png" style="width:4.85863in;height:2.92461in"></p>
+<p><strong>Figure 9. Reported robberies per 1,000 observed hours with and without precipitation across five selected NYC police precincts, 2025.</strong></p>
+<p>Overall, these results indicate that temperature and precipitation relate differently to reported robbery activity. Although descriptive patterns show geographic variation, the statistical evidence is insufficient to confirm that temperature associations differ across the five selected precincts.</p>
+</section>
+</section>
+<section id="integrated-discussion" class="level1">
+<h1>5. Integrated Discussion</h1>
+<p>Our findings suggest that the relationship between weather and reported crime depends on both the type of offense and when it occurs. Hourly assault complaints generally increased with temperature, with the steepest increase observed during the evening. Robbery rates also tended to be higher at warmer temperatures across the five selected precincts, although we did not find sufficient statistical evidence that the temperature association differed among them. For motor vehicle theft, nighttime complaint rates consistently exceeded daytime rates, even when we used different methods to account for uncertainty in reported occurrence times.</p>
+<p>The relationship between precipitation and crime was less consistent across offense types. Days with heavier precipitation averaged 2.1 fewer grand larceny complaints than dry days, but the difference was not statistically significant after accounting for month and day of the week. Similarly, we found no statistically significant differences in motor vehicle theft rates between rainy and dry hours. After adjusting for temperature, temporal factors, and precinct, estimated robbery frequency was 14.47% lower during hours with precipitation (p = 0.0130). The analyses used different methods and time scales.</p>
+<p>These findings are consistent with Ranson's (2014) observation that weather–crime relationships vary by offense type. The negative association between precipitation and robbery is also consistent with Wesselbaum's (2022) findings on rainfall and violent crime in New York City. Our results suggest that examining crime as a single category may conceal differences across offenses, times of day, and locations. However, given the observational nature of our data and the limited study period, these findings should be interpreted as associations rather than causal relationships.</p>
+</section>
+<section id="conclusion-future-directions" class="level1">
+<h1>6. Conclusion &amp; Future Directions</h1>
+<p>The association between weather and reported crime varied by offense and time of day. These patterns may help precincts anticipate when certain offenses are more likely to be reported, but one year of data offers limited grounds for changing resource allocation.</p>
+<p>Future work should extend the analysis across years, giving us more heavy-precipitation days within each month and a way to test whether the observed patterns recur. Comparing alternative precipitation cutoffs, using more localized weather estimates, and improving how uncertain complaint times are matched to weather would help assess the findings' sensitivity. Accounting for holidays, major events, and foot traffic where data are available could further clarify weather's role.</p>
+</section>
+<section id="individual-reports" class="level1">
+<h1>7. Individual Reports</h1>
+<p>For a more detailed discussion of the data preparation, analytical methods, statistical models, and findings underlying each specific research question, please see the individual reports below:</p>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><strong>Team Member</strong></td>
+<td style="text-align: left;"><strong>Research Topic</strong></td>
+<td style="text-align: left;"><strong>Individual Report</strong></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Maria</td>
+<td style="text-align: left;">Temperature and Assault</td>
+<td style="text-align: left;"><a href="https://rashidmaria08.github.io/STA9750-2026-FALL/individual_report.html?"><u>[link to individual report]</u></a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Ennea</td>
+<td style="text-align: left;">Precipitation and Grand Larceny</td>
+<td style="text-align: left;"><a href="https://kyalkyallab.github.io/STA9750-2026-FALL/individual_report.html"><u>[link to individual report]</u></a></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sam</td>
+<td style="text-align: left;">Weather and Motor Vehicle Theft</td>
+<td style="text-align: left;"><a href="https://sanghyun-s.github.io/STA9750-2026-FALL/individual_report.html"><u>[link to individual report]</u></a></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Yuqin</td>
+<td style="text-align: left;">Weather and Robbery across NYC Police Precincts</td>
+<td style="text-align: left;"><a href="https://yuqinz9801.github.io/STA9750-2026-FALL/individual_report.html"><u>[link to individual report]</u></a></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="references" class="level1">
+<h1>8. References</h1>
+<p>New York City Police Department. (2025). <em>NYPD Complaint Data Historic</em> (dataset qgea-i56i)<em>.</em> NYC Open Data. <a href="https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i"><u>https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i</u></a></p>
+<p>Open-Meteo. (2025). <em>Historical Weather API.</em> <a href="https://open-meteo.com/en/docs/historical-weather-api"><u>https://open-meteo.com/en/docs/historical-weather-api</u></a></p>
+<p>Ranson, M. (2014). Crime, weather, and climate change. Journal of Environmental Economics and Management, 67(3), 274–302. <a href="https://doi.org/10.1016/j.jeem.2013.11.008"><u>https://doi.org/10.1016/j.jeem.2013.11.008</u></a></p>
+<p>Wesselbaum, D. (2022). Violent crimes and homicide in New York City: The role of weather and pollution. <em>Journal of Forensic and Legal Medicine, 91,</em> 102430. <a href="https://doi.org/10.1016/j.jflm.2022.102430"><u>https://doi.org/10.1016/j.jflm.2022.102430</u></a></p>
+</section>
+<section id="section" class="level1">
+<h1></h1>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/yuqinz9801\.github\.io\/STA9750-2026-FALL\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<script src="site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

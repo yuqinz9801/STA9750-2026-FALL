@@ -1,0 +1,180 @@
+---
+title: "Weather and Reported Crime in New York City"
+subtitle: "Exploring Patterns Across Offense Types, Time of Day, and Police Precincts"
+author:
+  - "Maria Rashid"
+  - "Kyal Sin Lin Lei (Ennea)"
+  - "Sanghyun Seong (Sam)"
+  - "Yuqin Zheng"
+date: "2026-12-17"
+format:
+  html:
+    theme: cosmo
+    css: summary-report.css
+    toc: true
+    toc-title: "Table of Contents"
+    toc-location: right
+    toc-depth: 3
+    number-sections: false
+    smooth-scroll: true
+    fig-align: center
+    page-layout: full
+---
+
+# 1. Introduction & Research Motivation
+
+Short-term weather fluctuations---such as shifts in temperature and precipitation---alter daily routines, mobility, and crowd density in a city like New York. Because these behavioral changes affect how people use public spaces, they can also influence opportunities for different types of crime. Examining these patterns can offer practical insights for urban safety and help police precincts anticipate shifts in demand when allocating resources.
+
+We ask how weather conditions were associated with reported crime in New York City in 2025 and whether the patterns varied by offense type, time of day, month, and police precinct. To answer this question, we focus on four specific analyses: **(1) temperature and assault across different times of day, (2) precipitation and grand larceny across months, (3) weather patterns and motor vehicle theft between daytime and nighttime, and (4) geographic variation in the relationship between weather and robbery across precincts.**
+
+# 2. Relevant Prior Literature
+
+At a national scale, Ranson (2014) analyzed monthly crime and weather data across 2,997 U.S. counties from 1980 to 2009. He found that higher temperatures generally increased criminal activity, with distinct responses between violent and property offenses---underscoring the need to analyze crime types separately rather than in aggregate. Focusing specifically on New York City, Wesselbaum (2022) examined hourly crime observations alongside weather and air pollution records from 2006 to 2020. His results showed that higher rainfall was associated with fewer violent crimes, whereas homicide exhibited no statistically significant immediate response to weather, demonstrating that weather-crime dynamics remain heterogeneous even within a single city. We build on these studies using 2025 New York City data to examine offense-specific patterns across times of day, months, and police precincts.
+
+# 3. Data Sources & Limitations
+
+## 3.1 Data Sources
+
+This analysis relies on two publicly available datasets covering January 1 to December 31, 2025. Crime records come from the NYPD Complaint Data Historic dataset on NYC Open Data (New York City Police Department, 2025), which logs incident-level details including offense classification, occurrence date and time, and police precinct. From these records, we filtered for four offense categories: assault, grand larceny, motor vehicle theft, and robbery.
+
+We retrieved historical weather data via the Open-Meteo Historical Weather API (Open-Meteo, 2025), using ERA5 hourly estimates for temperature (°C) and precipitation (mm). We merged the crime and weather records using New York City local time and aggregated the combined dataset to the temporal and spatial scales required for each analysis.
+
+## 3.2 Data Limitations
+
+NYPD records cover reported incidents only. In addition, the ERA5 weather series provides a single citywide baseline rather than neighborhood-level measurements, which may mask localized microclimate variations in precinct-level comparisons.
+
+With only 2025 data, we cannot assess multi-year trends or whether these patterns recur. Finally, crime rates are shaped by numerous confounding factors---including population density, seasonal events, foot traffic, and shifting policing practices---that are not controlled for in this analysis. As a result, our findings reflect statistical associations rather than causal effects of weather on crime.
+
+# 4. Key Findings
+
+## 4.1 Temperature and Assault --- Maria
+
+Our investigation into the influence of weather fluctuations on crime trends in 2025 uncovered compelling correlations between weather and crime. Our findings revealed a distinct pattern: as temperatures increased, the number of reported crime incidents tended to rise. This correlation suggested that warmer temperatures may encourage more outdoor activities, potentially increasing opportunities for criminal behavior. There are different types of crimes, one of which is assault, which involves physical attacks to cause harm to another person. In warmer temperatures, people tend to be outdoors more often, increasing social interactions that may lead to conflict. However, warm temperatures alone do not determine the number of assaults; the activities people engage in during different times of the day may influence the number of assaults. The time of day matters, as there are different activities that occur during specific hours that may take up people\'s time and may limit their time to engage in activities that involve social gatherings. For example, in the morning and afternoon, people are occupied with work, school, and daily responsibilities, while in the evening and overnight, people engage in social gatherings, entertainment, and nightlife activities.
+
+![](summary_assets_final/media/image8.png){width="5.137812773403325in" height="3.321324365704287in"}
+
+**Figure 1. Temperature and reported assaults by time of day, NYC, 2025 (°F).**
+
+Figure 1 shows the relationship between temperature and the average number of reported assaults per hour across four times of day in New York City in 2025. All four lines show an upward trend, suggesting that higher temperatures are associated with more reported assaults at every time of day. Evening has the steepest slope, reflecting that reported assaults increase more rapidly as temperatures rise. Overnight has the second-steepest slope, even though fewer assaults generally occur overnight. Afternoon has a moderate upward slope, indicating that reported assaults gradually increase as temperatures rise. Morning has the flattest slope, meaning that as temperatures increase, the number of reported assaults increases only slightly. That being said, all four lines are positive, but their steepness differs depending on the time of day.
+
+![](summary_assets_final/media/image11.png){width="5.269650043744532in" height="4.189804243219598in"}
+
+**Figure 2. Average daily temperature and total reported crimes in NYC, 2025 (r = 0.39, °F).**
+
+As the average temperature rises, there is a corresponding increase in crime frequency. There is a positive correlation (r = 0.39), suggesting that reported crime frequency tends to be higher on warmer days.
+
+## 4.2 Precipitation and Grand Larceny --- Ennea
+
+We grouped days into three categories based on total daily precipitation: dry (0 mm), light (more than 0 but less than 5 mm), and heavier (5 mm or more). We compared average daily complaint counts because dry days occurred nearly three times as often as days with heavier precipitation (192 versus 66). Grand larceny complaints averaged 125.4, 124.3, and 123.3 per day across the three groups, respectively.
+
+![](summary_assets_final/media/image9.png){width="5.093712817147857in" height="2.7992125984251968in"}
+
+**Figure 3. Number of days and average daily grand larceny complaints by precipitation group, NYC, 2025.**
+
+Heavier days averaged fewer complaints in 8 of 12 months, but the gap changed direction. February averaged 21.1 fewer complaints per day on heavier days than on dry days, while November averaged 16.4 more. February had five heavier days, and November had four, so one unusual day could noticeably shift either average.
+
+![](summary_assets_final/media/image3.png){width="5.089830489938758in" height="2.7992125984251968in"}
+
+**Figure 4. Monthly difference in average daily complaints, calculated as heavier days minus dry days. Bars below zero indicate fewer complaints on heavier days.**
+
+After accounting for month and day of week, the analysis estimated 2.8% fewer complaints on heavier days (adjusted count ratio 0.972). The 95% confidence interval ranged from 6.6% fewer to 1.0% more, so equal expected counts remained plausible. A further test asked whether the precipitation association (light and heavier days, each compared with dry days) differed from month to month; it found only limited evidence of such variation (p = 0.066).
+
+## 4.3 Weather and Motor Vehicle Theft --- Sam
+
+Vehicle owners rarely witness theft; most discover it hours later, making the timing uncertain. For patrol and parking enforcement, two questions follow: Are theft complaints more frequent per hour after dark, and does rain change that pattern? We matched all 13,366 NYPD motor vehicle theft complaints from 2025 with 8,760 hourly Open-Meteo observations and daily solar schedules. Based on recorded start times, the nighttime-to-daytime complaint rate ratio was 1.73 (1.94 vs. 1.12 complaints/hour) and rose to 1.85 (95% CI: 1.78--1.92) after adjusting for calendar month. Timing matters: 96.1% of complaints report an occurrence window (median 6.17 hours), and half straddle sunrise or sunset. Nighttime rates remained higher across alternative timing rules (1.61--1.74×), calendar months, and temperature bands.
+
+![](summary_assets_final/media/image2.png){width="5.239583333333333in" height="2.808966535433071in"}
+
+**Figure 5. Reported MVT complaints by recorded start hour with annual daylight status, NYC, 2025.**
+
+The chart shows 2025 NYPD MVT complaints by recorded start hour (Specification A), with shading indicating annual solar status (always daytime, always nighttime, or mixed across the year). It shows an early-morning trough at 06:00 (237 complaints) and an evening peak at 20:00 (893 complaints).
+
+![](summary_assets_final/media/image7.png){width="5.524846894138233in" height="1.4143613298337707in"}
+
+**Table 1. Comparison of nighttime and daytime motor vehicle theft complaint rates under alternative timing specifications in NYC, 2025.**
+
+The nighttime excess is consistent across three ways of handling uncertain occurrence windows. Under Specification A, using recorded start times, the nighttime rate was 1.94 complaints per hour versus 1.12 during the day, a ratio of 1.73. Under Specification B, which spreads eligible windows evenly over up to 48 hours, the rates were 1.76 versus 1.09 per hour, a ratio of 1.61. Under Specification C, which analyzes the 519 records without usable windows separately, the rates were 0.07 versus 0.04 per hour, a ratio of 1.69.
+
+Figure 6 demonstrates that nighttime rates exceeded daytime rates every month of 2025 under both the start-time rule (1.58--2.12) and the window-spread rule (1.53--1.98). The pattern also persists among the 1,786 most precisely timed complaints, whose start minutes do not fall on five-minute marks: the night-to-day ratio is 2.16. This suggests that coarse clock rounding does not explain the nighttime excess.
+
+![](summary_assets_final/media/image1.png){width="4.921875546806649in" height="3.1834142607174103in"}
+
+**Figure 6. Monthly night-to-day MVT complaint rate ratios under the start-time and window-spread rules, NYC, 2025.**
+
+Rainy hours had roughly the same number of complaints per hour as dry hours, or slightly fewer. Month-adjusted rate ratios were 0.98 (95% CI: 0.91--1.06) during the day and 0.95 (0.88--1.03) at night; the wet-versus-dry difference in the night/day gap was also small (interaction ratio 0.97, 95% CI: 0.88--1.07). All three rain intervals included 1, while both night/day ratios excluded it (1.85 dry; 1.80 rain).
+
+![](summary_assets_final/media/image5.png){width="6.317328302712161in" height="1.9177602799650044in"}
+
+**Table 2. Month-adjusted rain-versus-dry rate ratios for MVT complaints by time of day, with 95% confidence intervals, NYC, 2025.**
+
+Two caveats apply to these 2025 observational results. First, complaint times are the reported windows rather than observed moments of theft, and the recorded minutes are rounded (87% fall on five-minute marks). Second, Open-Meteo\'s solar data use fixed standard time while NYPD complaints use local clock time; aligning summer records reduced the unadjusted night/day ratio from 1.73 to 1.61 but did not change the conclusion.
+
+## 4.4 Weather and Robbery --- Yuqin
+
+Using 15,024 reported robberies across 78 NYC police precincts in 2025, we examined whether weather-related robbery patterns varied geographically. We focused on the five highest-count precincts (40, 44, 47, 52, and 75) and calculated robbery rates per 1,000 observed weather hours to account for how frequently each weather condition occurred.
+
+![](summary_assets_final/media/image12.png){width="5.275974409448819in" height="3.2552088801399823in"}
+
+**Figure 7. Reported robberies per 1,000 observed weather hours across temperature ranges in five high-count NYC police precincts, 2025.**
+
+Warmer temperatures generally corresponded to higher robbery rates. For example, Precinct 40 rose from 54.1 robberies per 1,000 observed hours at 0--5°C to 99.4 at 25--30°C, whereas Precinct 75 showed a smaller increase from 61.7 to 68.7. Our precinct-level map also showed geographic variation in estimated temperature associations, with positive estimates in many precincts and near-zero or negative estimates in others.
+
+![](summary_assets_final/media/image4.png){width="5.598958880139983in" height="3.495107174103237in"}
+
+**Figure 8. Adjusted estimated percentage change in reported robbery frequency associated with a 5°C increase in temperature across NYC police precincts, 2025.**
+
+Neither the conventional model comparison ($p = 0.1293$) nor the date-clustered robustness test ($p = 0.1475$) found sufficient evidence that temperature associations differed across the five selected precincts. Excluding daylight saving time transition dates yielded a similar result ($p = 0.1531$).
+
+Precipitation followed a more consistent pattern. Four of the five selected precincts recorded lower robbery rates during hours with precipitation. After adjusting for temperature, temporal factors, and precinct, estimated robbery frequency was 14.47% lower during precipitation hours, and this association remained statistically significant after accounting for within-day dependence ($p = 0.0130$).
+
+![](summary_assets_final/media/image6.png){width="5.138116797900262in" height="2.127678258967629in"}
+
+**Table 3. Statistical comparison of temperature--robbery associations across five selected NYC police precincts, 2025.**
+
+![](summary_assets_final/media/image10.png){width="4.858628608923884in" height="2.92461176727909in"}
+
+**Figure 9. Reported robberies per 1,000 observed hours with and without precipitation across five selected NYC police precincts, 2025.**
+
+Overall, these results indicate that temperature and precipitation relate differently to reported robbery activity. Although descriptive patterns show geographic variation, the statistical evidence is insufficient to confirm that temperature associations differ across the five selected precincts.
+
+# 5. Integrated Discussion
+
+Our findings suggest that the relationship between weather and reported crime depends on both the type of offense and when it occurs. Hourly assault complaints generally increased with temperature, with the steepest increase observed during the evening. Robbery rates also tended to be higher at warmer temperatures across the five selected precincts, although we did not find sufficient statistical evidence that the temperature association differed among them. For motor vehicle theft, nighttime complaint rates consistently exceeded daytime rates, even when we used different methods to account for uncertainty in reported occurrence times.
+
+The relationship between precipitation and crime was less consistent across offense types. Days with heavier precipitation averaged 2.1 fewer grand larceny complaints than dry days, but the difference was not statistically significant after accounting for month and day of the week. Similarly, we found no statistically significant differences in motor vehicle theft rates between rainy and dry hours. After adjusting for temperature, temporal factors, and precinct, estimated robbery frequency was 14.47% lower during hours with precipitation (p = 0.0130). The analyses used different methods and time scales.
+
+These findings are consistent with Ranson\'s (2014) observation that weather--crime relationships vary by offense type. The negative association between precipitation and robbery is also consistent with Wesselbaum\'s (2022) findings on rainfall and violent crime in New York City. Our results suggest that examining crime as a single category may conceal differences across offenses, times of day, and locations. However, given the observational nature of our data and the limited study period, these findings should be interpreted as associations rather than causal relationships.
+
+# 6. Conclusion & Future Directions
+
+The association between weather and reported crime varied by offense and time of day. These patterns may help precincts anticipate when certain offenses are more likely to be reported, but one year of data offers limited grounds for changing resource allocation.
+
+Future work should extend the analysis across years, giving us more heavy-precipitation days within each month and a way to test whether the observed patterns recur. Comparing alternative precipitation cutoffs, using more localized weather estimates, and improving how uncertain complaint times are matched to weather would help assess the findings\' sensitivity. Accounting for holidays, major events, and foot traffic where data are available could further clarify weather\'s role.
+
+# 7. Individual Reports
+
+For a more detailed discussion of the data preparation, analytical methods, statistical models, and findings underlying each specific research question, please see the individual reports below:
+
+  ----------------------- ------------------------------------------------- --------------------------------------------------------------------------------------------------------------------------
+  **Team Member**         **Research Topic**                                **Individual Report**
+
+  Maria                   Temperature and Assault                           [[\[link to individual report\]]{.underline}](https://rashidmaria08.github.io/STA9750-2026-FALL/individual_report.html?)
+
+  Ennea                   Precipitation and Grand Larceny                   [[\[link to individual report\]]{.underline}](https://kyalkyallab.github.io/STA9750-2026-FALL/individual_report.html)
+
+  Sam                     Weather and Motor Vehicle Theft                   [[\[link to individual report\]]{.underline}](https://sanghyun-s.github.io/STA9750-2026-FALL/individual_report.html)
+
+  Yuqin                   Weather and Robbery across NYC Police Precincts   [[\[link to individual report\]]{.underline}](https://yuqinz9801.github.io/STA9750-2026-FALL/individual_report.html)
+  ----------------------- ------------------------------------------------- --------------------------------------------------------------------------------------------------------------------------
+
+# 8. References
+
+New York City Police Department. (2025). *NYPD Complaint Data Historic* (dataset qgea-i56i)*.* NYC Open Data. [[https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i]{.underline}](https://data.cityofnewyork.us/Public-Safety/NYPD-Complaint-Data-Historic/qgea-i56i)
+
+Open-Meteo. (2025). *Historical Weather API.* [[https://open-meteo.com/en/docs/historical-weather-api]{.underline}](https://open-meteo.com/en/docs/historical-weather-api)
+
+Ranson, M. (2014). Crime, weather, and climate change. Journal of Environmental Economics and Management, 67(3), 274--302. [[https://doi.org/10.1016/j.jeem.2013.11.008]{.underline}](https://doi.org/10.1016/j.jeem.2013.11.008)
+
+Wesselbaum, D. (2022). Violent crimes and homicide in New York City: The role of weather and pollution. *Journal of Forensic and Legal Medicine, 91,* 102430. [[https://doi.org/10.1016/j.jflm.2022.102430]{.underline}](https://doi.org/10.1016/j.jflm.2022.102430)
+
+# 
